@@ -35,9 +35,11 @@ The server never creates or seeds data; if the DB is missing it exits and tells 
 
 Seed funds: `fund_bridge_rent` $10,000.00, `fund_bridge_utility` $500.00, `fund_harbor_transit` $5,000.00, `fund_harbor_emergency` $2,500.00. Participants: `par_bridge_001..003`, `par_harbor_001..002`. All data is synthetic.
 
-### MCP client configuration (Claude Desktop / Claude Code)
+### MCP client configuration
 
-One server entry per identity — identity is fixed at launch, never passed in tool arguments:
+You don't start the server yourself: with stdio, the **client launches it** as a child process from its config, talks over stdin/stdout, and stops it when done. Prerequisite: run `make reset` once so the database exists. Add **one server entry per identity** (identity is fixed at launch, never passed in tool arguments); all entries share the same database. Desktop apps don't inherit your shell `PATH`, so use the absolute path to `uv` (`which uv`, e.g. `/opt/homebrew/bin/uv`).
+
+**Claude Desktop / Claude Code** (`claude_desktop_config.json` → `mcpServers`):
 
 ```json
 {
@@ -53,6 +55,31 @@ One server entry per identity — identity is fixed at launch, never passed in t
   }
 }
 ```
+
+**Codex** (`~/.codex/config.toml`; tested in the Codex desktop app). Set the variables inside the command via `/usr/bin/env`; in our test, Codex did not pass a `[mcp_servers.<name>.env]` table to the server, which then correctly answered `UNAUTHENTICATED`:
+
+```toml
+[mcp_servers.cb_caseworker]
+command = "/usr/bin/env"
+args = ["CB_STAFF_ID=stf_bridge_cw", "CB_DB_PATH=<ABSOLUTE_PATH_TO_REPO>/data/community_bridge.db",
+        "/opt/homebrew/bin/uv", "run", "--directory", "<ABSOLUTE_PATH_TO_REPO>", "python", "-m", "community_bridge"]
+startup_timeout_sec = 60
+
+# Repeat for cb_manager (CB_STAFF_ID=stf_bridge_pm) and cb_finance (CB_STAFF_ID=stf_bridge_fin).
+```
+
+Quit and reopen Codex (it reads the config at startup); the servers appear under **Settings → MCP servers**. Then, in a new chat:
+
+| Prompt | Expected |
+|---|---|
+| *Using cb_manager, call the whoami tool.* | PROGRAM_MANAGER, Community Bridge |
+| *Using cb_caseworker, create a RENT request of 300.00 for par_bridge_001 from fund_bridge_rent, description "November rent".* | PENDING; rent fund still 10000.00 available |
+| *Using cb_manager, approve that request.* | APPROVED; committed 300.00, available 9700.00 |
+| *Using cb_finance, record payment for it, then show the funding summary for fund_bridge_rent.* | PAID; paid 300.00, committed 0.00, available 9700.00 |
+| *Using cb_caseworker, approve that request.* | `FORBIDDEN` |
+| *Using cb_finance, record payment for it again.* | `INVALID_TRANSITION` |
+
+To start over: quit the client, run `make reset`, reopen.
 
 **Tools (11):** `whoami`, `list_participants`, `get_participant`, `list_funds`, `get_funding_summary`, `create_assistance_request`, `list_requests`, `get_request`, `approve_request`, `reject_request`, `record_payment`. Each publishes input and output schemas; business errors are `isError: true` with body `{"error": {"code", "message", "details"}}`; arguments of the wrong type are rejected earlier by the SDK's input-schema validation (SPEC §5).
 
@@ -87,7 +114,9 @@ Test files: `test_domain` (money, transition table), `test_service` (AC-1…9, 1
 
 **Failed checks during development** (fixed, details in AI_WORKFLOW.md): first E2E run failed 3 tests (SDK error-message prefix broke the JSON error contract); first raw-stdio test lost a response because it closed stdin before the call finished (test harness bug).
 
-**Not run / not verified:** manual use from a GUI MCP client (Claude Desktop) — verified only through the SDK client in the E2E test and demo. Concurrency was tested with threads in one process (separate SQLite connections), not with multiple server processes.
+**Manual GUI check (2026-11-28):** Codex desktop app launched the three `cb_*` servers from the config above and `whoami` as `cb_manager` returned PROGRAM_MANAGER / Community Bridge.
+
+**Not run / not verified:** Claude Desktop has not been tried manually (the full workflow is verified through the SDK client in the E2E tests and demo). Concurrency was tested with threads in one process (separate SQLite connections), not with multiple server processes.
 
 ## Time spent
 
