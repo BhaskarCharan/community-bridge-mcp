@@ -81,6 +81,31 @@ Quit and reopen Codex (it reads the config at startup); the servers appear under
 
 To start over: quit the client, run `make reset`, reopen.
 
+**Debugging the live server (optional).** To step through the server Codex launches, run it under `debugpy` (`--with` adds it for that run only; `uv.lock` is unchanged, and debugpy writes to stderr so the MCP stream stays clean). Change just one entry, since only one process can listen on the port:
+
+```toml
+[mcp_servers.cb_manager]
+command = "/usr/bin/env"
+args = ["CB_STAFF_ID=stf_bridge_pm", "CB_DB_PATH=<ABSOLUTE_PATH_TO_REPO>/data/community_bridge.db",
+        "/opt/homebrew/bin/uv", "run", "--directory", "<ABSOLUTE_PATH_TO_REPO>", "--with", "debugpy",
+        "python", "-Xfrozen_modules=off", "-m", "debugpy", "--listen", "127.0.0.1:5678", "-m", "community_bridge"]
+startup_timeout_sec = 60
+```
+
+Restart Codex and send one `cb_manager` prompt (this starts the server). Then attach from VS Code with this `.vscode/launch.json` configuration, set breakpoints (e.g. `service.approve_request`, `SqliteFundRepository.try_reserve`) and send the next prompt:
+
+```json
+{
+  "name": "Attach: server launched by Codex (port 5678)",
+  "type": "debugpy",
+  "request": "attach",
+  "connect": { "host": "127.0.0.1", "port": 5678 },
+  "justMyCode": true
+}
+```
+
+Revert the args when done. For step-through debugging without a client, debug any test instead (e.g. `test_ac1_full_lifecycle_matches_business_example`), which runs the service and SQL layers in-process.
+
 **Tools (11):** `whoami`, `list_participants`, `get_participant`, `list_funds`, `get_funding_summary`, `create_assistance_request`, `list_requests`, `get_request`, `approve_request`, `reject_request`, `record_payment`. Each publishes input and output schemas; business errors are `isError: true` with body `{"error": {"code", "message", "details"}}`; arguments of the wrong type are rejected earlier by the SDK's input-schema validation (SPEC §5).
 
 ## Architecture
