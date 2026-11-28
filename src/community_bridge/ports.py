@@ -31,13 +31,13 @@ class StaffRepository(Protocol):
 
 
 class ParticipantRepository(Protocol):
-    def list(self, nonprofit_id: str) -> list[Participant]: ...
+    def list_all(self, nonprofit_id: str) -> list[Participant]: ...
 
     def get(self, nonprofit_id: str, participant_id: str) -> Participant | None: ...
 
 
 class FundRepository(Protocol):
-    def list(self, nonprofit_id: str) -> list[Fund]: ...
+    def list_all(self, nonprofit_id: str) -> list[Fund]: ...
 
     def get(self, nonprofit_id: str, fund_id: str) -> Fund | None: ...
 
@@ -65,7 +65,7 @@ class RequestRepository(Protocol):
 
     def find_by_idempotency_key(self, nonprofit_id: str, key: str) -> AssistanceRequest | None: ...
 
-    def list(
+    def list_all(
         self,
         nonprofit_id: str,
         status: RequestStatus | None = None,

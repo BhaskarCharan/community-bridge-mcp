@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -41,7 +41,7 @@ def anyio_backend() -> str:
 
 
 @asynccontextmanager
-async def connect(db_path: Path, staff_id: str | None) -> AsyncIterator[Client]:
+async def connect(db_path: Path, staff_id: str | None) -> AsyncGenerator[Client, None]:
     env = {"CB_DB_PATH": str(db_path), "CB_LOG_LEVEL": "WARNING"}
     if staff_id is not None:
         env["CB_STAFF_ID"] = staff_id

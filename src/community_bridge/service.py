@@ -110,7 +110,7 @@ class AssistanceService:
         """REQ-READ-2: participants of the caller's nonprofit."""
         with self._uow_factory() as uow:
             caller = self._authorize(uow, staff_id, Permission.READ)
-            return uow.participants.list(caller.nonprofit_id)
+            return uow.participants.list_all(caller.nonprofit_id)
 
     def get_participant(self, staff_id: str | None, participant_id: str) -> Participant:
         """REQ-READ-2. Raises NotFound for unknown or other-tenant ids (REQ-TEN-1)."""
@@ -157,7 +157,7 @@ class AssistanceService:
             for field, value in (("fund_id", fund_id), ("participant_id", participant_id)):
                 if value is not None:
                     _validate_id(value, field)
-            return uow.requests.list(
+            return uow.requests.list_all(
                 caller.nonprofit_id,
                 status=status_filter,
                 fund_id=fund_id,
@@ -368,7 +368,7 @@ class AssistanceService:
     @staticmethod
     def _fund_balances(uow: UnitOfWork, nonprofit_id: str) -> list[FundBalance]:
         pending = uow.funds.pending_totals(nonprofit_id)
-        return [FundBalance(f, pending.get(f.fund_id, 0)) for f in uow.funds.list(nonprofit_id)]
+        return [FundBalance(f, pending.get(f.fund_id, 0)) for f in uow.funds.list_all(nonprofit_id)]
 
     def _transition_result(
         self, uow: UnitOfWork, caller: Caller, request_id: str

@@ -173,7 +173,7 @@ class SqliteParticipantRepository:
     def __init__(self, conn: sqlite3.Connection) -> None:
         self._conn = conn
 
-    def list(self, nonprofit_id: str) -> list[Participant]:
+    def list_all(self, nonprofit_id: str) -> list[Participant]:
         rows = self._conn.execute(
             "SELECT id, nonprofit_id, full_name FROM participants "
             "WHERE nonprofit_id = ? ORDER BY full_name",
@@ -194,7 +194,7 @@ class SqliteFundRepository:
     def __init__(self, conn: sqlite3.Connection) -> None:
         self._conn = conn
 
-    def list(self, nonprofit_id: str) -> list[Fund]:
+    def list_all(self, nonprofit_id: str) -> list[Fund]:
         rows = self._conn.execute(
             "SELECT * FROM funds WHERE nonprofit_id = ? ORDER BY name", (nonprofit_id,)
         ).fetchall()
@@ -278,7 +278,7 @@ class SqliteRequestRepository:
         ).fetchone()
         return _to_request(row) if row else None
 
-    def list(
+    def list_all(
         self,
         nonprofit_id: str,
         status: RequestStatus | None = None,

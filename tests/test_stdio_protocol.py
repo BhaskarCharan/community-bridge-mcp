@@ -14,7 +14,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-MESSAGES = [
+MESSAGES: list[dict[str, Any]] = [
     {
         "jsonrpc": "2.0",
         "id": 1,
